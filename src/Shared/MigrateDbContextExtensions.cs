@@ -37,6 +37,12 @@ internal static class MigrateDbContextExtensions
 
         using var activity = ActivitySource.StartActivity($"Migration operation {typeof(TContext).Name}");
 
+        if (context is null)
+        {
+            logger.LogError("No database context found for {DbContextName}", typeof(TContext).Name);
+            return;
+        }
+
         try
         {
             logger.LogInformation("Migrating database associated with context {DbContextName}", typeof(TContext).Name);
@@ -49,7 +55,7 @@ internal static class MigrateDbContextExtensions
         {
             logger.LogError(ex, "An error occurred while migrating the database used on context {DbContextName}", typeof(TContext).Name);
 
-            activity.SetExceptionTags(ex);
+            activity?.SetExceptionTags(ex);
 
             throw;
         }
@@ -67,7 +73,7 @@ internal static class MigrateDbContextExtensions
         }
         catch (Exception ex)
         {
-            activity.SetExceptionTags(ex);
+            activity?.SetExceptionTags(ex);
 
             throw;
         }

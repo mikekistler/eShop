@@ -14,7 +14,7 @@ public sealed class CatalogAI : ICatalogAI
     /// <summary>Logger for use in AI operations.</summary>
     private readonly ILogger _logger;
 
-    public CatalogAI(IWebHostEnvironment environment, ILogger<CatalogAI> logger, IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator = null)
+    public CatalogAI(IWebHostEnvironment environment, ILogger<CatalogAI> logger, IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator)
     {
         _embeddingGenerator = embeddingGenerator;
         _environment = environment;
@@ -25,13 +25,13 @@ public sealed class CatalogAI : ICatalogAI
     public bool IsEnabled => _embeddingGenerator is not null;
 
     /// <inheritdoc/>
-    public ValueTask<Vector> GetEmbeddingAsync(CatalogItem item) =>
-        IsEnabled ?
+    public ValueTask<Vector?> GetEmbeddingAsync(CatalogItem? item) =>
+        item is not null && IsEnabled ?
             GetEmbeddingAsync(CatalogItemToString(item)) :
-            ValueTask.FromResult<Vector>(null);
+            ValueTask.FromResult<Vector?>(null);
 
     /// <inheritdoc/>
-    public async ValueTask<IReadOnlyList<Vector>> GetEmbeddingsAsync(IEnumerable<CatalogItem> items)
+    public async ValueTask<IReadOnlyList<Vector>?> GetEmbeddingsAsync(IEnumerable<CatalogItem> items)
     {
         if (IsEnabled)
         {
@@ -52,9 +52,9 @@ public sealed class CatalogAI : ICatalogAI
     }
 
     /// <inheritdoc/>
-    public async ValueTask<Vector> GetEmbeddingAsync(string text)
+    public async ValueTask<Vector?> GetEmbeddingAsync(string? text)
     {
-        if (IsEnabled)
+        if (text is not null && IsEnabled)
         {
             long timestamp = Stopwatch.GetTimestamp();
 

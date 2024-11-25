@@ -104,7 +104,7 @@ public static class CatalogApi
     {
         var item = await context.CatalogItems.FindAsync(catalogItemId);
 
-        if (item is null)
+        if (item is null || item.PictureFileName is null)
         {
             return TypedResults.NotFound();
         }
@@ -134,6 +134,11 @@ public static class CatalogApi
         // Create an embedding for the input search
         var vector = await services.CatalogAI.GetEmbeddingAsync(text);
 
+        if (vector is null)
+        {
+            return await GetItemsByName(paginationRequest, services, text);
+        }
+
         // Get the total number of items
         var totalItems = await services.Context.CatalogItems
             .LongCountAsync();
@@ -143,7 +148,8 @@ public static class CatalogApi
         if (services.Logger.IsEnabled(LogLevel.Debug))
         {
             var itemsWithDistance = await services.Context.CatalogItems
-                .Select(c => new { Item = c, Distance = c.Embedding.CosineDistance(vector) })
+                .Where(c => c.Embedding != null)
+                .Select(c => new { Item = c, Distance = c.Embedding!.CosineDistance(vector) })
                 .OrderBy(c => c.Distance)
                 .Skip(pageSize * pageIndex)
                 .Take(pageSize)
@@ -156,7 +162,8 @@ public static class CatalogApi
         else
         {
             itemsOnPage = await services.Context.CatalogItems
-                .OrderBy(c => c.Embedding.CosineDistance(vector))
+                .Where(c => c.Embedding != null)
+                .OrderBy(c => c.Embedding!.CosineDistance(vector))
                 .Skip(pageSize * pageIndex)
                 .Take(pageSize)
                 .ToListAsync();
@@ -259,13 +266,12 @@ public static class CatalogApi
         [AsParameters] CatalogServices services,
         CatalogItem product)
     {
-        var item = new CatalogItem
+        var item = new CatalogItem(product.Name)
         {
             Id = product.Id,
             CatalogBrandId = product.CatalogBrandId,
             CatalogTypeId = product.CatalogTypeId,
             Description = product.Description,
-            Name = product.Name,
             PictureFileName = product.PictureFileName,
             Price = product.Price,
             AvailableStock = product.AvailableStock,
